@@ -15,7 +15,7 @@
 - **Response Structure:** Strapi v4 wraps everything in `data` and `attributes` keys. The client uses a **recursive flattener** (`_extract_data`) to merge these into standard dictionaries. *Note: Relation IDs are often inside nested objects.*
 - **Latency/Timeouts:** Development servers require high timeouts due to cold starts or database load.
     - Standard: `timeout=30`
-    - Heavy/DB queries (e.g., `/tasks`): `timeout=60`.
+    - Heavy/DB queries (e.g., `/tasks`, `/directories`): `timeout=60`.
 
 ## 3. Verified Endpoints & State
 - **GET /companies**: Confirmed working. (Example: `ID 321` is `Hans Gottsberg GmbH`).
@@ -24,21 +24,28 @@
 - **GET /directories**: Working (returns list of folder objects).
 - **POST /upload**: Verified for `.txt` files. Returns a Media ID (e.g., `1093`).
 - **POST /documents**: Verified for linking a Media ID to a Directory ID (e.g., `Doc ID 502`).
+- **GET /documents/{id}?populate=***: Verified for direct relationship validation (e.g., confirming Directory 542 link).
+- **DELETE /documents/{id}**: Confirmed working for record removal.
+- **DELETE /upload/files/{id}**: Confirmed working for physical file removal from Media Library.
 - **GET /upload/files/{id}**: Verified for direct metadata retrieval and binary download.
 
 ## 4. Active Developer Credentials
-- **User:** `cabarcas@gottsberg.de`
-- **Password:** `KINCHI_HiLdE21042017!`
+- **User:** `s.bluemel@konzschaefer.de`
+- **Password:** `Konz2006`
 
 ## 5. Software Implementation (`kinchi_client.py`)
 - **Class:** `KinchiAPIClient`
 - **Key Features:**
     - `requests.Session()` based to maintain JWT headers across requests.
-    - `_request()` wrapper handles unified error reporting and automatic data extraction/unwrapping.
+    - `_request()` wrapper handles unified error reporting, **detailed API tracing** (URLs, headers, payloads), and automatic data extraction.
     - `upload_file()`: Handles `multipart/form-data` binary upload to Strapi.
     - `create_document_record()`: Links an uploaded file to a directory.
+    - `push_to_directory_542()`: Specialized routine to verify directory 542, upload, and link a file in a single workflow.
+    - `delete_uploaded_document()`: Orchestrated routine that fetches related file IDs, deletes the Document record, and subsequently purges the physical files from the Media Library.
     - `get_file_metadata()`: Direct access to the Media Library for URL extraction.
-
+    - **Timeout Support:** All resource methods now support custom `timeout` values.
+    - **Credential Logic:** Runtime account selection (Old vs. New) implemented in script entry points.
+    
 ## 7. Entity Relationship Model (Highlights)
 - **Company:** Top-level entity (e.g., Hans Gottsberg). Owns projects and coworkers.
 - **Client:** Can be linked to a Company. Contains project references.
@@ -47,12 +54,12 @@
 - **Personal:** Represents users/contacts. Linked to Companies or Clients.
 
 ## 6. Implementation Status & Next Steps
-- **Current:** Authentication, basic CRUD for core entities, and document management (upload/link) are functional.
+- **Current:** Authentication, basic CRUD for core entities, and orchestrated document/file lifecycle management (upload, link, and full purge) are functional.
 - **Next Steps:** 
     - Implement `PUT` updates (e.g., changing task status).
     - Implement advanced filtering (e.g., `filters[status][$eq]=execution`).
     - Expand resource coverage (Invoices, Costs, Personal) as per `openapi.json`.
 
 ---
-*Last Updated: 2024-05-23*
+*Last Updated: 2024-05-24*
 *Reference: openapi.json*
